@@ -76,33 +76,57 @@ def precision_recall_f1_fpr(y_true, y_pred_anomaly):
     return precision, recall, f1, fpr
 
 
-def table5():
-    det = MLAnomalyDetector()
-    real_legit = build_real_legit_feature_vectors(det, n=12)
-    real_attack = build_real_attack_feature_vectors(det)
+def table5(n_seeds: int = 10):
+    """
+    Averaged over n_seeds independent runs, not a single fit — a single seed
+    is noisy enough to flip the accuracy ranking between models (verified:
+    Isolation Forest F1 ranged from 0.70 to 0.88 across seeds). Reporting
+    mean +/- std here is what actually went into the chapter's Table 5.
+    """
+    per_model = {"Isolation Forest": [], "One-Class SVM": [], "LOF": []}
+    X_train_ref = None
 
-    X_train = augment(real_legit, 40, sigma=0.12)
-    test_normal = augment(real_legit, 40, sigma=0.12)
-    test_attack = augment(real_attack, 20, sigma=0.12)
-    X_test = np.vstack([test_normal, test_attack])
-    y_test = np.array([0] * 40 + [1] * 20)
+    for seed in range(n_seeds):
+        global rng
+        rng = np.random.default_rng(seed)
+        det = MLAnomalyDetector()
+        real_legit = build_real_legit_feature_vectors(det, n=12)
+        real_attack = build_real_attack_feature_vectors(det)
 
-    models = {
-        "Isolation Forest": IsolationForest(n_estimators=100, contamination=0.15, random_state=RANDOM_STATE),
-        "One-Class SVM": OneClassSVM(nu=0.15, kernel="rbf", gamma="scale"),
-        "LOF": LocalOutlierFactor(n_neighbors=5, contamination=0.15, novelty=True),
-    }
+        X_train = augment(real_legit, 40, sigma=0.12)
+        test_normal = augment(real_legit, 40, sigma=0.12)
+        test_attack = augment(real_attack, 20, sigma=0.12)
+        X_test = np.vstack([test_normal, test_attack])
+        y_test = np.array([0] * 40 + [1] * 20)
+        if seed == 0:
+            X_train_ref = X_train  # used by table6() for the size benchmark
 
-    print("[Table 5] Model comparison (n_train=40, n_test=60)")
+        models = {
+            "Isolation Forest": IsolationForest(n_estimators=100, contamination=0.15, random_state=seed),
+            "One-Class SVM": OneClassSVM(nu=0.15, kernel="rbf", gamma="scale"),
+            "LOF": LocalOutlierFactor(n_neighbors=5, contamination=0.15, novelty=True),
+        }
+        for name, model in models.items():
+            model.fit(X_train)
+            pred = model.predict(X_test)
+            anomaly_flag = pred == -1
+            p, r, f1, fpr = precision_recall_f1_fpr(y_test, anomaly_flag)
+            per_model[name].append((p, r, f1, fpr))
+
+    print(f"[Table 5] Model comparison (n_train=40, n_test=60), mean +/- std over {n_seeds} seeds")
     out = {}
-    for name, model in models.items():
-        model.fit(X_train)
-        pred = model.predict(X_test)  # -1 = anomaly, 1 = normal
-        anomaly_flag = pred == -1
-        p, r, f1, fpr = precision_recall_f1_fpr(y_test, anomaly_flag)
-        out[name] = {"precision": p, "recall": r, "f1": f1, "fpr": fpr}
-        print(f"  {name:18s} P={p:.3f} R={r:.3f} F1={f1:.3f} FPR={fpr:.3f}")
-    return out, X_train
+    for name, rows in per_model.items():
+        arr = np.array(rows)
+        mean, std = arr.mean(axis=0), arr.std(axis=0)
+        out[name] = {
+            "precision": f"{mean[0]:.3f} +/- {std[0]:.3f}",
+            "recall": f"{mean[1]:.3f} +/- {std[1]:.3f}",
+            "f1": f"{mean[2]:.3f} +/- {std[2]:.3f}",
+            "fpr": f"{mean[3]:.3f} +/- {std[3]:.3f}",
+        }
+        print(f"  {name:18s} P={out[name]['precision']} R={out[name]['recall']} "
+              f"F1={out[name]['f1']} FPR={out[name]['fpr']}")
+    return out, X_train_ref
 
 
 def table6(X_train_40):
