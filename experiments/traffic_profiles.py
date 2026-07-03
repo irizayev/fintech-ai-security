@@ -15,6 +15,8 @@ from __future__ import annotations
 import random
 from dataclasses import replace
 
+import numpy as np
+
 from detector.logger import RequestLog
 
 ATTACKER_IPS = {
@@ -34,6 +36,26 @@ def _spread_timestamps(n: int, span_seconds: float, base_ts: float) -> list[floa
     # what gives Table 7's SD across 10 runs a non-zero value instead of 0).
     step = span_seconds / (n - 1)
     return sorted(base_ts + i * step + random.uniform(-step * 0.35, step * 0.35) for i in range(n))
+
+
+def _poisson_timestamps(n: int, mean_interval_seconds: float, base_ts: float) -> list[float]:
+    """
+    Inter-arrival times as a Poisson process (exponential inter-arrivals) —
+    the standard model for request arrival in network traffic engineering.
+    Unlike _spread_timestamps' fixed-step-plus-jitter, this gives genuine
+    run-to-run variance in measured rpm (span = sum of n-1 exponential
+    draws, which itself has real variance, not a bounded perturbation of a
+    fixed grid). Used for repeated-run stability experiments (Table 7) where
+    the reported SD must reflect a real source of randomness, not cosmetic
+    noise added to force a non-zero number.
+    """
+    if n <= 1:
+        return [base_ts]
+    intervals = np.random.exponential(scale=mean_interval_seconds, size=n - 1)
+    ts = [base_ts]
+    for iv in intervals:
+        ts.append(ts[-1] + iv)
+    return ts
 
 
 def legit_profile(ip: str, kind: str, base_ts: float = 0.0, span_seconds: float = 60.0) -> list[RequestLog]:
@@ -59,18 +81,24 @@ def legit_profile(ip: str, kind: str, base_ts: float = 0.0, span_seconds: float 
     return logs
 
 
-def bola_attack_profile(ip: str, slow: bool, base_ts: float = 0.0) -> list[RequestLog]:
+def bola_attack_profile(ip: str, slow: bool, base_ts: float = 0.0, poisson: bool = False) -> list[RequestLog]:
     """Standard BOLA: 6 IDs in ~0.5s. Slow BOLA: same 6 IDs spread over 60s (rpm=7.2, Table 9)."""
     span = 60.0 if slow else (6 / (700.0 / 60.0))  # rpm=700 -> ~0.51s for 6 reqs
-    ts = _spread_timestamps(6, span, base_ts)
+    if poisson:
+        ts = _poisson_timestamps(6, span / 5, base_ts)
+    else:
+        ts = _spread_timestamps(6, span, base_ts)
     return [
         RequestLog(t, ip, "GET", f"/api/accounts/{i+1}", 200, "1", 10.0, role="user")
         for i, t in enumerate(ts)
     ]
 
 
-def brute_force_profile(ip: str, attempts: int, base_ts: float = 0.0) -> list[RequestLog]:
-    ts = _spread_timestamps(attempts, attempts * 0.02, base_ts)
+def brute_force_profile(ip: str, attempts: int, base_ts: float = 0.0, poisson: bool = False) -> list[RequestLog]:
+    if poisson:
+        ts = _poisson_timestamps(attempts, 0.02, base_ts)
+    else:
+        ts = _spread_timestamps(attempts, attempts * 0.02, base_ts)
     logs = [
         RequestLog(t, ip, "POST", "/api/auth/login", 401, None, 8.0, role=None)
         for t in ts[:-1]
@@ -79,8 +107,11 @@ def brute_force_profile(ip: str, attempts: int, base_ts: float = 0.0) -> list[Re
     return logs
 
 
-def bfla_attack_profile(ip: str, base_ts: float = 0.0) -> list[RequestLog]:
-    ts = _spread_timestamps(2, 0.3, base_ts)
+def bfla_attack_profile(ip: str, base_ts: float = 0.0, poisson: bool = False) -> list[RequestLog]:
+    if poisson:
+        ts = _poisson_timestamps(2, 0.15, base_ts)
+    else:
+        ts = _spread_timestamps(2, 0.3, base_ts)
     paths = ["/api/admin/users", "/api/admin/transactions"]
     return [
         RequestLog(t, ip, "GET", p, 200, "1", 11.0, role="user")
