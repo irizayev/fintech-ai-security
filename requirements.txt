@@ -1,9 +1,12 @@
-fastapi>=0.115.0
-uvicorn>=0.30.0
-python-jose[cryptography]>=3.3.0
-pydantic>=2.8.0
-requests>=2.32.0
-scikit-learn>=1.5.0
-numpy>=1.26.0
-rich>=13.7.0
-python-multipart>=0.0.9
+# Pinned to match the reproducibility statement in Section 3.1 of the chapter.
+# Verified installable together on Python 3.12.3 (pip check: no broken requirements).
+fastapi==0.111.0
+uvicorn==0.30.6
+python-jose[cryptography]==3.3.0
+pydantic==2.8.2
+requests==2.32.3
+scikit-learn==1.4.2
+numpy==1.26.4
+rich==13.7.1
+python-multipart==0.0.9
+joblib==1.5.3

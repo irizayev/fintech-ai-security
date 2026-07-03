@@ -104,11 +104,21 @@ class RuleEngine:
     # ── API5: BFLA ───────────────────────────────────────────────────────────
 
     def _detect_bfla(self, logs: list[RequestLog]) -> list[Alert]:
+        """
+        API5 — BFLA fires only for successful /admin/* hits from a caller
+        whose JWT role is NOT "admin". This matches the rule as specified in
+        the chapter (Section 3.4.2): "any HTTP 200 on /admin/* from a user
+        without the admin role". Before this fix the rule ignored role
+        entirely and fired on every /admin/* 200 — including the legitimate
+        admin's own traffic — which silently contradicted the "Rules FP=0"
+        claim in Table 8 for exactly the admin-bulk-audit scenario used in
+        the false-positive analysis (Section 3.5.8 / Table 12).
+        """
         alerts: list[Alert] = []
         ip_endpoints: dict[str, list[str]] = defaultdict(list)
 
         for log in logs:
-            if "/admin/" in log.path and log.status_code == 200:
+            if "/admin/" in log.path and log.status_code == 200 and log.role != "admin":
                 ip_endpoints[log.ip].append(log.path)
 
         for ip, paths in ip_endpoints.items():

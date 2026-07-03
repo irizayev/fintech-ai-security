@@ -42,11 +42,13 @@ async def log_requests(request: Request, call_next):
     )
 
     user_id: Optional[str] = None
+    role: Optional[str] = None
     auth = request.headers.get("Authorization", "")
     if auth.startswith("Bearer "):
         try:
             payload = jwt.decode(auth[7:], JWT_SECRET, algorithms=["HS256"])
             user_id = payload.get("sub")
+            role = payload.get("role")
         except Exception:
             pass
 
@@ -58,6 +60,7 @@ async def log_requests(request: Request, call_next):
         status_code=response.status_code,
         user_id=user_id,
         response_time_ms=duration_ms,
+        role=role,
     ))
 
     return response

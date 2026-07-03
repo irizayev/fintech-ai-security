@@ -1,0 +1,165 @@
+{
+  "baseline_profile_count": 19,
+  "baseline_total_requests": 2342,
+  "threshold_T_19profiles": -0.5516539449672853,
+  "baseline_score_mean": -0.4779962371472301,
+  "baseline_score_std": 0.09227748475131536,
+  "baseline_score_range": [
+    -0.7969977167805927,
+    -0.41051817280598807
+  ],
+  "table7": {
+    "BOLA/IDOR": {
+      "mean": -0.5625151607514557,
+      "sd": 1.1102230246251565e-16,
+      "ci95": [
+        -0.5625151607514558,
+        -0.5625151607514556
+      ],
+      "label": "anomaly"
+    },
+    "Brute Force": {
+      "mean": -0.6451869916554818,
+      "sd": 0.0,
+      "ci95": [
+        -0.6451869916554818,
+        -0.6451869916554818
+      ],
+      "label": "anomaly"
+    },
+    "BFLA": {
+      "mean": -0.5982216190838585,
+      "sd": 0.0,
+      "ci95": [
+        -0.5982216190838585,
+        -0.5982216190838585
+      ],
+      "label": "anomaly"
+    },
+    "Mass Assignment": {
+      "mean": -0.5737763938383208,
+      "sd": 0.0,
+      "ci95": [
+        -0.5737763938383208,
+        -0.5737763938383208
+      ],
+      "label": "anomaly"
+    }
+  },
+  "bfla_fix_admin_bulk_audit_false_positive": false,
+  "table8": {
+    "BOLA": {
+      "alerts_fired": 1,
+      "matched": true
+    },
+    "Brute Force": {
+      "alerts_fired": 1,
+      "matched": true
+    },
+    "BFLA": {
+      "alerts_fired": 1,
+      "matched": true
+    }
+  },
+  "table9": {
+    "Standard BOLA": {
+      "rpm": 600.0,
+      "f6": 5.454545454545454,
+      "score": -0.5625151607514556,
+      "ml_detected": true
+    },
+    "Slow BOLA": {
+      "rpm": 6.110192753010471,
+      "f6": 5.454545454545454,
+      "score": -0.5030145962717576,
+      "ml_detected": false
+    }
+  },
+  "table10": {
+    "standard": {
+      "sources": 1,
+      "attempts_per_ip": 9,
+      "rule_fired": true
+    },
+    "distributed": {
+      "sources": 3,
+      "attempts_per_ip": 3,
+      "rule_alerts": 0,
+      "ml_per_ip_detected": [
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "table11": {
+    "0.05": {
+      "threshold": -0.6037915218216967,
+      "attacker_score": -0.5625151607514556,
+      "detected": false,
+      "fp": 1,
+      "fpr": 0.05263157894736842
+    },
+    "0.1": {
+      "threshold": -0.5784961593484885,
+      "attacker_score": -0.5625151607514556,
+      "detected": false,
+      "fp": 2,
+      "fpr": 0.10526315789473684
+    },
+    "0.15": {
+      "threshold": -0.5516539449672853,
+      "attacker_score": -0.5625151607514556,
+      "detected": true,
+      "fp": 3,
+      "fpr": 0.15789473684210525
+    },
+    "0.2": {
+      "threshold": -0.5342679047184076,
+      "attacker_score": -0.5625151607514556,
+      "detected": true,
+      "fp": 4,
+      "fpr": 0.21052631578947367
+    },
+    "0.25": {
+      "threshold": -0.5039793002640619,
+      "attacker_score": -0.5625151607514556,
+      "detected": true,
+      "fp": 5,
+      "fpr": 0.2631578947368421
+    },
+    "0.3": {
+      "threshold": -0.46590194851902644,
+      "attacker_score": -0.5625151607514556,
+      "detected": true,
+      "fp": 6,
+      "fpr": 0.3157894736842105
+    }
+  },
+  "table14": {
+    "Admin bulk audit": {
+      "requests": 20,
+      "ml_score": -0.777226883367065,
+      "ml_fp": true,
+      "rule_fp": false
+    },
+    "QA automation": {
+      "requests": 80,
+      "ml_score": -0.5023486655366283,
+      "ml_fp": false,
+      "rule_fp": true
+    },
+    "API integration": {
+      "requests": 200,
+      "ml_score": -0.5995173275126969,
+      "ml_fp": true,
+      "rule_fp": false
+    },
+    "Mobile unstable": {
+      "requests": 15,
+      "ml_score": -0.4798612121716167,
+      "ml_fp": false,
+      "rule_fp": false
+    }
+  }
+}

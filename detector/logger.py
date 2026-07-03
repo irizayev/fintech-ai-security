@@ -14,6 +14,11 @@ class RequestLog:
     status_code: int
     user_id: Optional[str]
     response_time_ms: float
+    # Role decoded from the JWT at log time. Required so the rule engine can
+    # distinguish "admin legitimately hitting /admin/*" from "non-admin
+    # reached /admin/* via BFLA" — without this the BFLA rule cannot do what
+    # Section 3.4.2 of the chapter says it does (see commit message).
+    role: Optional[str] = None
 
 
 @dataclass
